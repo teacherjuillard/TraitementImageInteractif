@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matrice interactive - Détection de contours</title>
+    <link rel="stylesheet" href="../css/styles.css">
+    <style>
+        .kernel {
+            display: grid;
+            grid-template-columns: repeat(3, 90px); /* Augmenté pour s'adapter aux sliders */
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 10px;
+        }
+
+        .normalize-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2>Matrice de Sobel</h2>
+        <div class="nav-links">
+            <a href="../index.html">← Accueil</a>
+            <a href="filtrer_rgb.html">Filtre RGB →</a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="controls">
+            <div class="kernel" id="kernelGrid">
+              <!-- Sliders générés par JS -->
+            </div>
+            <div class="normalize-option">
+              <input type="checkbox" id="normalizeCheck">
+              <label for="normalizeCheck">Normaliser</label>
+            </div>
+            <button id="applyBtn">Appliquer</button>
+            <div class="preset-buttons">
+              <button id="originalPreset">Original</button>
+              <button id="horizontalPreset">Bord Horizontal</button>
+              <button id="verticalPreset">Bord Vertical</button>
+            </div>
+            <p>
+              Une version plus avancée de la détection de bords qui analyse à la fois les changements horizontaux et verticaux.
+            </p>
+          </div>
+
+          <div class="image-area">
+            <div>
+              <h4>Image modifiée</h4>
+              <canvas id="canvas"></canvas>
+            </div>
+            <div>
+              <h4>Image originale</h4>
+              <canvas id="originalCanvas"></canvas>
+            </div>
+            
+          </div>
+    </div>
+
+    <script>
+      const originalCanvas = document.getElementById('originalCanvas');
+      const originalCtx = originalCanvas.getContext('2d');
+
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d');
+
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.src = 'https://picsum.photos/400/300';
+      img.onload = () => {
+        originalCanvas.width = img.width;
+        originalCanvas.height = img.height;
+        canvas.width = img.width;
+        canvas.height = img.height;
+
+        originalCtx.drawImage(img, 0, 0);
+        ctx.drawImage(img, 0, 0);
+      };
+
+      const kernelGrid = document.getElementById('kernelGrid');
+      const sliders = [];
+      const labels = [];
+
+      // Créer 9 sliders avec labels
+      for (let i = 0; i < 9; i++) {
+          const cell = document.createElement('div');
+          cell.className = 'slider-cell';
+
+          const slider = document.createElement('input');
+          slider.type = 'range';
+          slider.min = -2;
+          slider.max = 2;
+          slider.step = 0.1;
+          slider.value = 0;
+
+          const label = document.createElement('span');
+          label.textContent = '0.0';
+
+          // Ajouter l'event listener pour update le label
+          slider.addEventListener('input', (e) => {
+              label.textContent = parseFloat(e.target.value).toFixed(1);
+          });
+
+          cell.appendChild(slider);
+          cell.appendChild(label);
+          kernelGrid.appendChild(cell);
+
+          sliders.push(slider);
+          labels.push(label);
+      }
+
+      // Bouton Appliquer
+      document.getElementById('applyBtn').addEventListener('click', () => {
+        ctx.drawImage(img, 0, 0); // recharge l'image originale
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const data = imageData.data;
+        const width = canvas.width;
+        const height = canvas.height;
+
+        let kernel = sliders.map(s => parseFloat(s.value));
+
+        // Normalisation si cochée
+        if (document.getElementById('normalizeCheck').checked) {
+          const sum = kernel.reduce((a,b) => a+b, 0);
+          if (sum !== 0) {
+            kernel = kernel.map(v => v / sum);
+          }
+        }
+
+        const original = new Uint8ClampedArray(data);
+
+        for (let y = 1; y < height-1; y++) {
+          for (let x = 1; x < width-1; x++) {
+            let sum = 0;
+            let idxKernel = 0;
+
+            for (let ky = -1; ky <= 1; ky++) {
+              for (let kx = -1; kx <= 1; kx++) {
+                const nx = x + kx;
+                const ny = y + ky;
+                const index = (ny * width + nx) * 4;
+
+                const gray = (original[index] + original[index+1] + original[index+2]) / 3;
+                sum += gray * kernel[idxKernel];
+                idxKernel++;
+              }
+            }
+
+            const magnitude = Math.min(255, Math.abs(sum));
+            const index = (y * width + x) * 4;
+            data[index] = magnitude;
+            data[index+1] = magnitude;
+            data[index+2] = magnitude;
+          }
+        }
+
+        ctx.putImageData(imageData, 0, 0);
+      });
+
+      // Presets
+      document.getElementById('originalPreset').addEventListener('click', () => {
+        applyPreset([0,0,0,0,1,0,0,0,0]);
+      });
+
+      document.getElementById('horizontalPreset').addEventListener('click', () => {
+        applyPreset([-1,0,1,-2,0,2,-1,0,1]);
+      });
+
+      document.getElementById('verticalPreset').addEventListener('click', () => {
+        applyPreset([-1,-2,-1,0,0,0,1,2,1]);
+      });
+
+      function applyPreset(vals) {
+        sliders.forEach((slider, i) => {
+          slider.value = vals[i];
+          labels[i].textContent = vals[i].toFixed(1);
+        });
+      }
+    </script>
+</body>
+</html>

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Filtre RGB</title>
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+    <div class="header">
+        <h2>Filtre RGB</h2>
+        <div class="nav-links">
+            <a href="../index.html">← Accueil</a>
+            <a href="combinaison_lineaire.html">Combinaison Linéaire →</a>
+        </div>
+    </div>
+
+    <div class="main-content">
+
+
+
+        <div class="controls">
+
+            <div class="color-indicator" id="colorCircle"></div>
+            <div class="rgb-controls">
+                <div class="rgb-slider slider-row">
+                    <span id="redLabel">R : 0</span>
+                    <input type="range" id="red" min="-255" max="255" value="0">
+                </div>
+                <div class="rgb-slider slider-row">
+                    <span id="greenLabel">G : 0</span>
+                    <input type="range" id="green" min="-255" max="255" value="0">
+                </div>
+                <div class="rgb-slider slider-row">
+                    <span id="blueLabel">B : 0</span>
+                    <input type="range" id="blue" min="-255" max="255" value="0">
+                </div>
+                <button id="resetBtn">Reset</button>
+            </div>
+            <button id="applyBtn">Appliquer</button>
+            <p style=>
+  <em>Pixel<sub>modifié</sub> = ( R + r, &nbsp; G + g, &nbsp; B + b )</em>
+  où <em>r, g, b</em> sont les composantes rouge, verte et bleue du pixel original, et <em>R, G, B</em> sont les valeurs des curseurs choisis par l’utilisateur.
+
+</p>
+        </div>
+
+        <div class="image-area">
+            <div>
+                <h4>Image modifiée</h4>
+                <canvas id="canvas"></canvas>
+            </div>
+            <div>
+                <h4>Image originale</h4>
+                <canvas id="originalCanvas"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+
+  const originalCanvas = document.getElementById('originalCanvas');
+  const originalCtx = originalCanvas.getContext('2d');
+
+  const redSlider = document.getElementById('red');
+  const greenSlider = document.getElementById('green');
+  const blueSlider = document.getElementById('blue');
+
+  const redLabel = document.getElementById('redLabel');
+  const greenLabel = document.getElementById('greenLabel');
+  const blueLabel = document.getElementById('blueLabel');
+
+  const colorCircle = document.getElementById('colorCircle');
+
+  // Charger une image par défaut
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.src = 'https://picsum.photos/400/300'; // Image exemple
+  img.onload = () => {
+    canvas.width = img.width;
+    canvas.height = img.height;
+    ctx.drawImage(img, 0, 0);
+    originalCanvas.width = img.width;
+    originalCanvas.height = img.height;
+    originalCtx.drawImage(img, 0, 0);
+  };
+
+
+  
+
+  // Mise à jour des labels et du cercle
+  function updateUI() {
+    const r = parseInt(redSlider.value);
+    const g = parseInt(greenSlider.value);
+    const b = parseInt(blueSlider.value);
+
+    redLabel.textContent = `R : ${r}`;
+    greenLabel.textContent = `G : ${g}`;
+    blueLabel.textContent = `B : ${b}`;
+
+    // Cercle indicateur basé sur offset appliqué à une base neutre
+    const normR = Math.max(0, Math.min(255, 128 + r));
+    const normG = Math.max(0, Math.min(255, 128 + g));
+    const normB = Math.max(0, Math.min(255, 128 + b));
+
+    colorCircle.style.backgroundColor = `rgb(${normR},${normG},${normB})`;
+  }
+
+  [redSlider, greenSlider, blueSlider].forEach(slider => {
+    slider.addEventListener('input', updateUI);
+  });
+
+  updateUI();
+
+  // Appliquer le filtre RGB
+  document.getElementById('applyBtn').addEventListener('click', () => {
+    ctx.drawImage(originalCanvas, 0, 0); // recharge l'image originale
+
+    const rOffset = parseInt(redSlider.value);
+    const gOffset = parseInt(greenSlider.value);
+    const bOffset = parseInt(blueSlider.value);
+
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const data = imageData.data;
+
+    for (let i = 0; i < data.length; i += 4) {
+      data[i] = Math.min(255, Math.max(0, data[i] + rOffset));
+      data[i+1] = Math.min(255, Math.max(0, data[i+1] + gOffset));
+      data[i+2] = Math.min(255, Math.max(0, data[i+2] + bOffset));
+    }
+
+    ctx.putImageData(imageData, 0, 0);
+  });
+
+  // Reset button
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    redSlider.value = 0;
+    greenSlider.value = 0;
+    blueSlider.value = 0;
+    updateUI();
+    ctx.drawImage(originalCanvas, 0, 0); // recharge l'image originale
+  });
+</script>
+
+</body>
+</html>

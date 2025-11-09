@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Combinaisons linéaires RGB avancées</title>
+    <link rel="stylesheet" href="../css/styles.css">
+    <style>
+        .controls {
+            width: 680px;  /* Increased from original to prevent overlap */
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);  /* Changed from fixed width to fractional */
+            gap: 20px;
+            text-align: center;
+        }
+
+        .column {
+            min-width: 200px;  /* Ensures minimum width */
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 0 5px rgba(0,0,0,0.1);
+            color: #fff;
+        }
+
+        #colR { background-color: #d9534f; }
+        #colG { background-color: #5cb85c; }
+        #colB { background-color: #5bc0de; }
+
+        .coef-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255,255,255,0.2);
+            padding: 5px;
+            border-radius: 4px;
+        }
+
+        /* Updated input styles */
+        input[type="number"] {
+            width: 70px;
+            text-align: right;
+            padding: 5px;
+            step: 0.1;  /* Add step attribute */
+        }
+
+        /* Optional: Add hover effect on inputs */
+        input[type="number"]:hover {
+            border-color: #5bc0de;
+        }
+
+        #formula {
+            grid-column: span 3;
+            font-weight: bold;
+            margin: 10px 0;
+            text-align: center;
+            white-space: pre-line;
+            background: rgba(255,255,255,0.1);
+            padding: 10px;
+            border-radius: 4px;
+        }
+
+        #applyBtn {
+            grid-column: span 3;
+            width: 80%; 
+            margin-top: 15px;
+            justify-self: center;
+            padding: 10px;  /* Better padding */
+        }
+
+        /* Fix preset buttons positioning */
+        .preset-buttons {
+            grid-column: span 3;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2>Combinaison Linéaire</h2>
+        <div class="nav-links">
+            <a href="../index.html">← Accueil</a>
+            <a href="matrice_convolution.html">Matrice de Convolution →</a>
+        </div>
+    </div>
+    <div class="main-content">
+  <div class="controls">
+    <!-- Colonne Rouge -->
+    <div class="column" id="colR">
+      <h4>Nouvelle R</h4>
+      <div class="coef-row"><label>Coef R:</label><input type="number" id="r_r" value="1" step="0.2"></div>
+      <div class="coef-row"><label>Coef G:</label><input type="number" id="r_g" value="0" step="0.2"></div>
+      <div class="coef-row"><label>Coef B:</label><input type="number" id="r_b" value="0" step="0.2"></div>
+    </div>
+
+    <!-- Colonne Vert -->
+    <div class="column" id="colG">
+      <h4>Nouvelle G</h4>
+      <div class="coef-row"><label>Coef R:</label><input type="number" id="g_r" value="0" step="0.2"></div>
+      <div class="coef-row"><label>Coef G:</label><input type="number" id="g_g" value="1" step="0.2"></div>
+      <div class="coef-row"><label>Coef B:</label><input type="number" id="g_b" value="0" step="0.2"></div>
+    </div>
+
+    <!-- Colonne Bleu -->
+    <div class="column" id="colB">
+      <h4>Nouvelle B</h4>
+      <div class="coef-row"><label>Coef R:</label><input type="number" id="b_r" value="0" step="0.2"></div>
+      <div class="coef-row"><label>Coef G:</label><input type="number" id="b_g" value="0" step="0.2"></div>
+      <div class="coef-row"><label>Coef B:</label><input type="number" id="b_b" value="1" step="0.2"></div>
+    </div>
+    <p id="formula">R' = 1*R + 0*G + 0*B
+    G' = 0*R + 1*G + 0*B
+    B' = 0*R + 0*G + 1*B
+  </p>
+    <button id="applyBtn">Appliquer</button>
+    <div class="preset-buttons">
+      <button id="identityPreset">Originale</button>
+      <button id="grayscalePreset">Niveau de Gris</button>
+      <button id="invertPreset">Inversion (bugé)</button>
+    </div>
+  </div>
+
+  <div class="image-area">
+    <div>
+        <h4>Image modifiée</h4>
+        <canvas id="canvas"></canvas>
+    </div>
+    <div>
+        <h4>Image originale</h4>
+        <canvas id="originalCanvas"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const originalCanvas = document.getElementById('originalCanvas');
+  const originalCtx = originalCanvas.getContext('2d');
+  
+
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.src = 'https://picsum.photos/400/300';
+  img.onload = () => {
+    originalCanvas.width = img.width;
+    originalCanvas.height = img.height;
+    originalCtx.drawImage(img, 0, 0);
+    canvas.width = img.width;
+    canvas.height = img.height;
+    ctx.drawImage(img, 0, 0);
+  };
+
+  const inputs = [
+    'r_r','r_g','r_b',
+    'g_r','g_g','g_b',
+    'b_r','b_g','b_b'
+  ].map(id => document.getElementById(id));
+
+  const formula = document.getElementById('formula');
+
+  function updateFormula() {
+    formula.textContent =
+      `R' = ${inputs[0].value}*R + ${inputs[1].value}*G + ${inputs[2].value}*B\n` +
+      `G' = ${inputs[3].value}*R + ${inputs[4].value}*G + ${inputs[5].value}*B\n` +
+      `B' = ${inputs[6].value}*R + ${inputs[7].value}*G + ${inputs[8].value}*B`;
+  }
+
+  inputs.forEach(input => input.addEventListener('input', updateFormula));
+  updateFormula();
+
+  document.getElementById('applyBtn').addEventListener('click', () => {
+    ctx.drawImage(originalCanvas, 0, 0);
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const data = imageData.data;
+
+    const coefs = inputs.map(i => parseFloat(i.value));
+
+    for (let i = 0; i < data.length; i += 4) {
+      const R = data[i];
+      const G = data[i+1];
+      const B = data[i+2];
+
+      const newR = Math.min(255, Math.max(0, coefs[0]*R + coefs[1]*G + coefs[2]*B));
+      const newG = Math.min(255, Math.max(0, coefs[3]*R + coefs[4]*G + coefs[5]*B));
+      const newB = Math.min(255, Math.max(0, coefs[6]*R + coefs[7]*G + coefs[8]*B));
+
+      data[i] = newR;
+      data[i+1] = newG;
+      data[i+2] = newB;
+    }
+
+    ctx.putImageData(imageData, 0, 0);
+  });
+
+  // Presets
+  document.getElementById('identityPreset').addEventListener('click', () => {
+    const vals = [1,0,0,0,1,0,0,0,1];
+    applyPreset(vals);
+  });
+
+  document.getElementById('grayscalePreset').addEventListener('click', () => {
+    const vals = [0.3,0.59,0.11,0.3,0.59,0.11,0.3,0.59,0.11];
+    applyPreset(vals);
+  });
+
+  document.getElementById('invertPreset').addEventListener('click', () => {
+    const vals = [-1,-1,-1,-1,-1,-1,-1,-1,-1];
+    applyPreset(vals);
+  });
+
+  function applyPreset(vals) {
+    inputs.forEach((input, i) => input.value = vals[i]);
+    updateFormula();
+  }
+</script>
+
+</body>
+</html>

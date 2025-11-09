@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Convolution avec Presets</title>
+    <link rel="stylesheet" href="../css/styles.css">
+    <style>
+        .controls-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .matrix-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 180px);
+            gap: 15px;
+        }
+
+        .cell {
+            background: #f9f9f9;
+            padding: 10px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;  /* Augmente l'espace entre slider et valeur */
+            box-shadow: 0 0 5px rgba(0,0,0,0.1);
+        }
+
+        .weight-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            width: 140px;
+        }
+
+        .preset-buttons {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        #applyBtn {
+            padding: 10px 20px;
+            font-size: 16px;
+            width: 200px;
+        }
+
+        .normalize-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2>Matrice de Convolution</h2>
+        <div class="nav-links">
+            <a href="../index.html">← Accueil</a>
+            <a href="bord_horizontal.html">Bord Horizontal →</a>
+        </div>
+    </div>
+    <div class="main-content">
+        <div class="controls-grid" id="controlsGrid">
+          <div class="matrix-grid" id="matrixGrid">
+            <!-- Les 9 cellules seront générées par JS -->
+        </div>
+        <div class="normalize-option">
+            <input type="checkbox" id="normalizeCheck">
+            <label for="normalizeCheck">Normaliser</label>
+        </div>
+        <div class="preset-buttons">
+            <button id="originalPreset">Original</button>
+            <button id="blurPreset">Flou</button>
+            <button id="sharpenPreset">Netteté</button>
+            <button id="embossPreset">Relief</button>
+        </div>
+        <p>
+        On calcul le nouveau pixel en fonction des pixels voisins.
+        </p>
+        </div>
+
+        <div class="image-area">
+          <div>
+            <h4>Image modifiée</h4>
+            <canvas id="canvas"></canvas>
+          </div>
+          <div>
+              <h4>Image originale</h4>
+              <canvas id="originalCanvas"></canvas>
+          </div>
+        
+        </div>
+
+        <script>
+          const canvas = document.getElementById('canvas');
+          const ctx = canvas.getContext('2d');
+          const originalCanvas = document.getElementById('originalCanvas');
+          const originalCtx = originalCanvas.getContext('2d');
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.src = 'https://picsum.photos/400/300'; // Image exemple
+          img.onload = () => {
+            originalCanvas.width = img.width;
+            originalCanvas.height = img.height;
+            originalCtx.drawImage(img, 0, 0);
+            canvas.width = img.width;
+            canvas.height = img.height;
+            ctx.drawImage(img, 0, 0);
+          };
+
+          const controlsGrid = document.getElementById('controlsGrid');
+          const matrixGrid = document.getElementById('matrixGrid');
+          const cells = [];
+
+          // Créer 9 cellules avec slider pour poids
+          for (let i = 0; i < 9; i++) {
+              const cell = document.createElement('div');
+              cell.className = 'cell';
+
+              const weightSlider = document.createElement('input');
+              weightSlider.type = 'range';
+              weightSlider.min = -2;
+              weightSlider.max = 2;
+              weightSlider.step = 0.1;
+              weightSlider.value = 0.0;
+
+              const weightLabel = document.createElement('span');
+              weightLabel.textContent = '0.0';
+
+              cell.appendChild(weightSlider);
+              cell.appendChild(weightLabel);
+              matrixGrid.appendChild(cell);
+
+              cells.push({ weightSlider, weightLabel });
+          }
+
+          // Bouton Appliquer
+          const applyBtn = document.createElement('button');
+          applyBtn.id = 'applyBtn';
+          applyBtn.textContent = 'Appliquer';
+          //ajoute le bouton dans l'espace prévu
+          controlsGrid.appendChild(applyBtn);
+
+
+          // Mise à jour UI pour chaque cellule
+          cells.forEach(cell => {
+            cell.weightSlider.addEventListener('input', () => {
+              cell.weightLabel.textContent = parseFloat(cell.weightSlider.value).toFixed(1);
+            });
+          });
+
+          // Appliquer convolution avec poids
+          applyBtn.addEventListener('click', () => {
+            ctx.drawImage(originalCanvas, 0, 0); 
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const data = imageData.data;
+
+            let weights = cells.map(cell => parseFloat(cell.weightSlider.value));
+            
+            // Normalisation conditionnelle
+            if (document.getElementById('normalizeCheck').checked) {
+                const sum = weights.reduce((a,b) => a+b, 0);
+                if (sum !== 0) {
+                    weights = weights.map(v => v / sum);
+                }
+            }
+
+            const width = canvas.width;
+            const height = canvas.height;
+            const original = new Uint8ClampedArray(data);
+
+            for (let y = 0; y < height; y++) {
+              for (let x = 0; x < width; x++) {
+                let newR = 0, newG = 0, newB = 0;
+                let totalWeight = 0;
+
+                let idxOffset = 0;
+                for (let dy = -1; dy <= 1; dy++) {
+                  for (let dx = -1; dx <= 1; dx++) {
+                    const nx = x + dx;
+                    const ny = y + dy;
+                    if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+                      const index = (ny * width + nx) * 4;
+                      const w = weights[idxOffset];
+                      newR += original[index] * w;
+                      newG += original[index + 1] * w;
+                      newB += original[index + 2] * w;
+                      totalWeight += w;
+                    }
+                    idxOffset++;
+                  }
+                }
+
+                // Si totalWeight = 0, garder pixel original
+                
+                newR = Math.min(255, Math.max(0, newR));
+                newG = Math.min(255, Math.max(0, newG));
+                newB = Math.min(255, Math.max(0, newB));
+                
+
+                const index = (y * width + x) * 4;
+                data[index] = newR;
+                data[index + 1] = newG;
+                data[index + 2] = newB;
+              }
+            }
+
+            ctx.putImageData(imageData, 0, 0);
+          });
+
+          // Presets
+          document.getElementById('originalPreset').addEventListener('click', () => {
+            const weights = [0,0,0,0,1,0,0,0,0];
+            applyPreset(weights);
+          });
+
+          document.getElementById('blurPreset').addEventListener('click', () => {
+            const weights = [1,1,1,1,1,1,1,1,1];
+            applyPreset(weights);
+          });
+
+          document.getElementById('sharpenPreset').addEventListener('click', () => {
+            const weights = [0,-1,0,-1,5,-1,0,-1,0];
+            applyPreset(weights);
+          });
+
+          document.getElementById('embossPreset').addEventListener('click', () => {
+            const weights = [-2,-1,0,-1,1,1,0,1,2];
+            applyPreset(weights);
+          });
+
+          function applyPreset(weights) {
+            cells.forEach((cell, i) => {
+              cell.weightSlider.value = weights[i];
+              cell.weightLabel.textContent = weights[i].toFixed(1);
+            });
+          }
+        </script>
+    </div>
+</body>
+</html>

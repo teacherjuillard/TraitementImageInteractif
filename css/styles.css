@@ -1,0 +1,220 @@
+/* Base Layout */
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background: #f9f9f9;
+}
+
+.header {
+    background: #5bc0de;
+    color: white;
+    padding: 15px;
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-sizing: border-box;
+}
+
+.header h2 {
+    margin: 0;
+}
+
+.header .nav-links {
+    display: flex;
+    gap: 15px;
+}
+
+.header a {
+    color: white;
+    text-decoration: none;
+}
+
+.header a:hover {
+    color: #5bc0de;
+}
+
+.main-content {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin: 20px;
+}
+
+/* Common Components */
+.controls {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    width: 280px;
+    align-items: center;  /* Centre les éléments */
+}
+
+.image-area {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    align-items: center;
+}
+
+.image-area h4 {
+    margin: 0 0 10px 0;
+    text-align: center;
+}
+
+/* Interactive Elements */
+button {
+    padding: 8px 15px;
+    font-size: 14px;
+    cursor: pointer;
+    border-radius: 4px;
+    border: 1px solid #ccc;
+    background: white;
+    transition: background-color 0.2s;
+}
+
+button:hover {
+    background: #f0f0f0;
+}
+
+.preset-buttons {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+.slider-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;  /* Ajoute de l'espace entre les éléments */
+    width: 80px;  /* Largeur fixe pour chaque cellule */
+}
+
+.slider-cell label {
+    margin-bottom: 4px;  /* Espace supplémentaire sous les labels */
+}
+
+.slider-cell span {
+    margin-top: 4px;     /* Espace supplémentaire au-dessus des valeurs */
+}
+
+input[type="range"] {
+    width: 70px;  /* Réduit la largeur des sliders */
+    height: 8px;
+    border-radius: 5px;
+    margin: 4px 0;       /* Espace vertical autour des sliders */
+
+}
+
+canvas {
+    max-width: 400px;
+    height: auto;
+    border: 1px solid #333;
+    background: white;
+}
+
+/* Slider Groups */
+.slider-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    max-width: 260px;  /* Empêche le dépassement */
+}
+
+.slider-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+/* Menu Styles */
+.menu {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    width: 300px;
+    margin: 40px auto;
+}
+
+.menu a {
+    display: block;
+    text-decoration: none;
+    background: #5bc0de;
+    color: white;
+    padding: 12px;
+    border-radius: 6px;
+    text-align: center;
+    font-size: 16px;
+    transition: background 0.3s;
+}
+
+.menu a:hover {
+    background: #31b0d5;
+}
+
+/* RGB Filter Styles */
+.color-indicator {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background-color: rgb(128,128,128);
+    border: 2px solid #333;
+    margin: 0 auto;
+}
+
+.rgb-controls {
+    width: 200px;
+    margin: 0 auto;
+}
+
+.rgb-slider {
+    margin: 10px 0;
+}
+
+#red { background: rgba(255,0,0,0.2); }
+#green { background: rgba(0,255,0,0.2); }
+#blue { background: rgba(0,0,255,0.2); }
+
+/* Matrix Styles */
+.kernel-container {
+    margin: 20px 0;
+}
+
+/* Full Width Button */
+.full-width {
+    width: 100%;
+}
+
+/* Number Input Styles */
+input[type="number"] {
+    padding: 5px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+/* Grid Layout */
+.grid-controls {
+    display: grid;
+    gap: 15px;
+}
+
+/* Normalize Option */
+.normalize-option {
+    margin: 10px 0;
+}
+
+/* Image Order */
+.order-modified {
+    order: 1;
+}
+
+.order-original {
+    order: 2;
+}

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Détection horizontale simplifiée</title>
+    <link rel="stylesheet" href="../css/styles.css">
+    <style>
+        .controls {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    width: 250px;
+    text-align: center;
+  }
+
+  .slider-group {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-around;
+    gap: 10px;
+  }
+
+  .image-area {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    align-items: center;
+  }
+
+  canvas {
+    max-width: 400px;
+    height: auto;
+    border: 1px solid #333;
+  }
+
+  .preset-buttons {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  button {
+    padding: 8px 15px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .image-area div:first-child {
+    order: 2;
+  }
+
+  .image-area div:last-child {
+    order: 1;
+  }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h2>Bord Horizontal</h2>
+    <div class="nav-links">
+        <a href="../index.html">← Accueil</a>
+        <a href="matrice_sobel.html">Matrice de Sobel →</a>
+    </div>
+</div>
+
+<div class="main-content">
+  <div class="controls">
+    <h3>Détection horizontale</h3>
+    <div class="slider-group">
+      <div class="slider-cell">
+        <label>Gauche</label>
+        <input type="range" id="left" min="-2" max="2" step="0.1" value="-1">
+        <span id="leftVal">-1.0</span>
+      </div>
+      <div class="slider-cell">
+        <label>Centre</label>
+        <input type="range" id="center" min="-2" max="2" step="0.1" value="0">
+        <span id="centerVal">0.0</span>
+      </div>
+      <div class="slider-cell">
+        <label>Droite</label>
+        <input type="range" id="right" min="-2" max="2" step="0.1" value="1">
+        <span id="rightVal">1.0</span>
+      </div>
+    </div>
+    <button id="applyBtn">Appliquer</button>
+    <div class="preset-buttons">
+      <button id="originalPreset">Original</button>
+      <button id="horizontalPreset">Bord Horizontal</button>
+    </div>
+    <p style="text-align: left;">
+  Pour chaque pixel, on compare son voisin de gauche et son voisin de droite pour détecter les changements brusques d'intensité horizontaux.
+    </p>
+  </div>
+
+  <div class="image-area">
+    <div>
+      <h4>Image originale</h4>
+      <canvas id="originalCanvas"></canvas>
+    </div>
+    <div>
+      <h4>Image modifiée</h4>
+      <canvas id="canvas"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+  const originalCanvas = document.getElementById('originalCanvas');
+  const originalCtx = originalCanvas.getContext('2d');
+
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.src = 'https://picsum.photos/400/300';
+  img.onload = () => {
+    originalCanvas.width = img.width;
+    originalCanvas.height = img.height;
+    canvas.width = img.width;
+    canvas.height = img.height;
+
+    originalCtx.drawImage(img, 0, 0);
+    ctx.drawImage(img, 0, 0);
+  };
+
+  const leftSlider = document.getElementById('left');
+  const centerSlider = document.getElementById('center');
+  const rightSlider = document.getElementById('right');
+
+  const leftVal = document.getElementById('leftVal');
+  const centerVal = document.getElementById('centerVal');
+  const rightVal = document.getElementById('rightVal');
+
+  [leftSlider, centerSlider, rightSlider].forEach(slider => {
+    slider.addEventListener('input', () => {
+      leftVal.textContent = parseFloat(leftSlider.value).toFixed(1);
+      centerVal.textContent = parseFloat(centerSlider.value).toFixed(1);
+      rightVal.textContent = parseFloat(rightSlider.value).toFixed(1);
+    });
+  });
+
+  document.getElementById('applyBtn').addEventListener('click', () => {
+    ctx.drawImage(img, 0, 0); // recharge l'image originale
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const data = imageData.data;
+    const width = canvas.width;
+    const height = canvas.height;
+
+    const original = new Uint8ClampedArray(data);
+
+    const wLeft = parseFloat(leftSlider.value);
+    const wCenter = parseFloat(centerSlider.value);
+    const wRight = parseFloat(rightSlider.value);
+
+    for (let y = 0; y < height; y++) {
+      for (let x = 1; x < width-1; x++) {
+        const index = (y * width + x) * 4;
+        const leftIndex = (y * width + (x-1)) * 4;
+        const rightIndex = (y * width + (x+1)) * 4;
+
+        const grayLeft = (original[leftIndex] + original[leftIndex+1] + original[leftIndex+2]) / 3;
+        const grayCenter = (original[index] + original[index+1] + original[index+2]) / 3;
+        const grayRight = (original[rightIndex] + original[rightIndex+1] + original[rightIndex+2]) / 3;
+
+        const sum = grayLeft * wLeft + grayCenter * wCenter + grayRight * wRight;
+        const magnitude = Math.min(255, Math.abs(sum));
+
+        data[index] = magnitude;
+        data[index+1] = magnitude;
+        data[index+2] = magnitude;
+      }
+    }
+
+    ctx.putImageData(imageData, 0, 0);
+  });
+
+  // Presets
+  document.getElementById('originalPreset').addEventListener('click', () => {
+    leftSlider.value = 0;
+    centerSlider.value = 1;
+    rightSlider.value = 0;
+    leftVal.textContent = '0.0';
+    centerVal.textContent = '1.0';
+    rightVal.textContent = '0.0';
+  });
+
+  document.getElementById('horizontalPreset').addEventListener('click', () => {
+    leftSlider.value = -1;
+    centerSlider.value = 0;
+    rightSlider.value = 1;
+    leftVal.textContent = '-1.0';
+    centerVal.textContent = '0.0';
+    rightVal.textContent = '1.0';
+  });
+</script>
+
+</body>
+</html>
