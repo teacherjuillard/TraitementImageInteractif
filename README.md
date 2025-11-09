@@ -1,7 +1,7 @@
 # Traitement d'Image - Application Web Pédagogique
 
 ## Description
-Cette application web interactive permet d'explorer et de comprendre différentes techniques de traitement d'image. Elle propose 5 modules distincts démontrant des concepts fondamentaux du traitement d'image numérique. A destination de mes élèves de gymnase/lycée en cours d'informatique.
+Cette application web interactive permet d'explorer et de comprendre différentes techniques de traitement d'image. Elle propose 5 modules distincts démontrant des concepts fondamentaux du traitement d'image numérique. A destination de mes élèves de gymnase/lycée en cours d'informatique. A intégrer en iframe sur un site avec des instructions plus guidées.
 
 ## Disclaimer 
 Vibe codée avec Copilot et Claude Sonnet.
@@ -49,6 +49,8 @@ Vibe codée avec Copilot et Claude Sonnet.
 - Copilot et Claude Sonnet 3.5 pour le developpement
 
 ## Utilisation
+J'ai gardé le tout assez minimaliste pour permettre un intégration simple en <iframe>, profitez en !
+
 - Accédez à la page d'accueil via `index.html`
 - Naviguez entre les différents modules via le menu
 - Chaque module propose :
